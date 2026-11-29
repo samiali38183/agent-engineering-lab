@@ -1,10 +1,14 @@
 # Agent Engineering Lab
 
-Notes on how I run several AI coding agents on one codebase without losing control of it: who does what, what has to pass before work is accepted, what happens when something fails, and which decisions stay with me.
+I wrote this after using several coding agents on Call Kettle. I assigned each agent a set of files and an output to hand back. One integrator ran the checks and merged the work. Decisions about spending, pricing, and policy stayed with me.
 
-The code is private. This repo is the write-up, plus sanitized descriptions of the mechanisms in [`docs/`](docs/). The codebase behind it is Call Kettle, an AI phone receptionist for service businesses that runs on Fly.io. A cleaned-up public snapshot is at [samiali38183/call-kettle](https://github.com/samiali38183/call-kettle).
+This is a write-up, not an agent framework you can install. The workflow ran on the private Call Kettle codebase. The [public Call Kettle snapshot](https://github.com/samiali38183/call-kettle) has application code and tests, but not the private coordination files or the load-test harness described here.
 
-Most of the evidence is private: state documents, logs and the full test suite. [docs/EVIDENCE.md](docs/EVIDENCE.md) says where each claim comes from, and I can walk through the private sources live. The product is deployed on Fly.io and has no customers, no revenue and no measured production traffic.
+## Where to start
+
+- [Workflow](docs/WORKFLOW.md) shows how I assign files, stop a stalled run, and hand work to the integrator.
+- [The load test](#deployment-and-load-testing) explains why concurrent calls got past a per-tenant limit and what changed after I fixed it. It was a local test with a stubbed model, not a production benchmark.
+- [Evidence map](docs/EVIDENCE.md) separates what you can inspect in public from what I describe using private notes and test logs.
 
 The agents I used are Hermes Agent (coordination, QA, repo chores, scheduled jobs), Claude Code (implementation and refactors in the repo, against the test suite) and Codex. Codex ran on the same machine, but I have no written lane for it, so I don't describe a role for it. The product's own runtime model is Claude Haiku, using tool use.
 
@@ -108,7 +112,7 @@ Where each test count comes from:
 
 - The private backend suite had 5,342 tests collected by `pytest --collect-only` on 2026-11-05, and I re-ran the same command on 2026-11-13 and got 5,342 again. This is collection only. I didn't run all of them for this write-up.
 - The last recorded result for the private full suite is 7,516 passed, 5 skipped and 1 xfailed, from a lane checkpoint commit on 2026-10-29. An earlier recorded run was 4,134 passed (2026-10-15).
-- The public Call Kettle snapshot collects 1,626 tests. A full run on 2026-11-13 gave 1,524 passed, 1 skipped and 101 xfailed. The xfails are tests that need files the sanitized export left out.
+- The public Call Kettle snapshot collected 1,626 tests on 2026-11-13. That run gave 1,524 passed, 1 skipped and 101 xfailed. See the [snapshot README](https://github.com/samiali38183/call-kettle#verified-testing) for a later run and an explanation of the expected failures.
 
 I record failures as well as passes. The notes list known environment failures (Windows temp-database teardown errors, tests that depend on files outside the tree) as pre-existing on a clean checkout, so a red run isn't blamed on the wrong change. I root-caused one flaky token-budget test instead of re-running it until it passed. The prompt embeds the wall-clock date and the open/closed state, so its size shifted by a few tokens. The fix pins the clock.
 
@@ -190,7 +194,7 @@ Call Kettle answers calls for home-service businesses, books or moves appointmen
 | Public | Private |
 |---|---|
 | This write-up and `docs/` (generalized mechanisms) | Directive files, state documents, controller logs, work-board contents |
-| [call-kettle](https://github.com/samiali38183/call-kettle): sanitized app code, tools, the strict `Policy` schema, 1,626 collected tests, a price scanner | Production config, tenant data, pricing and margin models, prospect research, sales material, credentials |
+| [call-kettle](https://github.com/samiali38183/call-kettle): sanitized app code, tools, the strict `Policy` schema, and offline tests | Production config, tenant data, pricing and margin models, prospect research, sales material, credentials |
 | The load-test numbers quoted above | The concurrency harness and the race fix |
 
 I don't publish business figures, prospect or customer information, or sales material here. Private files are described instead of named, so a claim stays traceable by description.
